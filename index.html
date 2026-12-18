@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Five Nights at Sociopaths</title>
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <main id="game-shell">
+      <div id="viewport-frame">
+        <canvas id="webgl-canvas" width="1280" height="720"></canvas>
+        <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+        <!-- HUD Minimalista durante la partida -->
+        <div id="hud-overlay" class="hidden">
+          <div class="hud-top-left">
+            <div class="hud-meter">
+              <span class="label">ENERGÍA</span>
+              <div class="meter-track"><div id="battery-fill"></div></div>
+              <span id="battery-pct" class="meter-val">100%</span>
+            </div>
+
+            <div class="hud-meter">
+              <span class="label">SUEÑO</span>
+              <div class="meter-track"><div id="sleep-fill"></div></div>
+              <span id="sleep-pct" class="meter-val">100%</span>
+            </div>
+
+            <div class="sleep-actions-row">
+              <button id="btn-cigarette" type="button" class="sleep-btn">CIGARRO +60% [R]</button>
+              <button id="btn-flour" type="button" class="sleep-btn flour">HARINA 100% [X]</button>
+              <button id="btn-kong-decoy" type="button" class="sleep-btn kong">SEÑUELO KONG [G]</button>
+            </div>
+
+            <div id="frenzy-badge" class="hidden">⚡ FRENETISMO ACTIVO (HASTA BAJAR ENERGÍA)</div>
+            <div id="heat-warning" class="hidden">LINTERNA BLOQUEADA</div>
+            <div id="sleep-warning" class="hidden">⚠ SUEÑO CRÍTICO</div>
+            <div id="music-warning" class="hidden">⚠ CAM 04 CAJA BAJA</div>
+            <div id="bb-warning" class="hidden">🎈 EKIZ DETECTADO</div>
+            <div id="bb-feedback-badge" class="hidden">CALADA ROBADA</div>
+          </div>
+
+          <!-- Barra de llamada de Oskar The Boss -->
+          <div id="oskar-call-banner" class="hidden">
+            <div class="call-head">
+              <span class="call-dot"></span>
+              <span id="oskar-call-title">OSKAR THE BOSS — LLAMADA</span>
+              <button id="btn-mute-call" type="button" class="call-mute">SILENCIAR [J]</button>
+              <button id="btn-hangup-call" type="button" class="call-hangup">COLGAR [K]</button>
+            </div>
+            <div id="oskar-call-text" class="call-sub"></div>
+          </div>
+
+          <div class="hud-top-right">
+            <div id="hud-hour">12 AM</div>
+            <div class="hud-meta-row">
+              <span id="hud-night">NOCHE 1</span>
+              <span id="hud-coins" class="coin-chip">🪙 0</span>
+              <span id="hud-autosave-chip" class="autosave-chip">💾 AUTO</span>
+            </div>
+            <div class="hud-utility-row">
+              <button id="btn-mute" type="button" class="util-btn">AUDIO: ON [V]</button>
+              <button id="btn-pause" type="button" class="util-btn">PAUSA [P]</button>
+            </div>
+          </div>
+
+          <div id="hud-status-hint">PANEO [A/D] • LINTERNA [F] • VENTS [Q/E] • CIGARRO [R] • HARINA [X] • KONG [G]</div>
+
+          <div class="hud-bottom-bars">
+            <button id="btn-mask" type="button" class="action-bar mask-bar">
+              <span>▼ MÁSCARA [M / S]</span>
+            </button>
+            <button id="btn-camera" type="button" class="action-bar cam-bar">
+              <span>▲ MONITOR CCTV 3D [C / TAB]</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel Debug F3 -->
+        <aside id="debug-panel" class="hidden">
+          <div class="dbg-title">AI TELEMETRY [F3]</div>
+          <div id="debug-content"></div>
+        </aside>
+
+        <!-- Pantalla de Título Profesional -->
+        <section id="screen-title" class="overlay-screen title-screen-bg">
+          <div class="terminal-card title-card">
+            <div class="menu-topbar">
+              <div class="badge">PABELLÓN 02 // TERMINAL 3D</div>
+              <div class="profile-chips">
+                <span id="menu-coins" class="coin-chip">🪙 0</span>
+                <span id="menu-equipped-skin" class="skin-chip">Skin: Turno Estándar</span>
+                <span id="menu-endings-count" class="endings-chip">Finales: 0/5</span>
+              </div>
+            </div>
+
+            <h1 class="glitch-title">FIVE NIGHTS AT <span>SOCIOPATHS</span></h1>
+            <p class="subtitle">
+              Sin puertas de seguridad. Gestiona tu energía, sueño (-40%/h), ventilaciones y la Caja de Música de CAM 04 hasta las 6:00 AM.
+            </p>
+
+            <div class="night-selector-wrap">
+              <span class="selector-label">NOCHE:</span>
+              <div id="night-selector" class="night-pills"></div>
+            </div>
+
+            <div class="menu-summary-row">
+              <span id="menu-active-roster">Amenazas: <strong>Nashe, Krueger, Kensio, Kirkstian, Nigi</strong></span>
+              <span>Recompensa por noche: <strong>+10 🪙</strong></span>
+            </div>
+
+            <div id="welcome-bonus-banner" class="welcome-bonus-banner hidden">
+              🪙 BONO DE PRIMERA ENTRADA: +10 MONEDAS DE ORO
+            </div>
+
+            <div id="saved-run-banner" class="saved-run-banner hidden">
+              💾 PARTIDA GUARDADA LISTO PARA REANUDAR
+            </div>
+
+            <div class="cta-row">
+              <button id="btn-continue-run" type="button" class="continue-btn hidden">
+                ▶ CONTINUAR PARTIDA
+              </button>
+              <button id="btn-start-normal" type="button" class="primary-btn">
+                NUEVA PARTIDA (50s/h)
+              </button>
+              <button id="btn-start-fast" type="button" class="secondary-btn">
+                DEMO RÁPIDA (18s/h)
+              </button>
+              <button id="btn-open-viewer" type="button" class="accent-btn">
+                PERSONAJES (16)
+              </button>
+              <button id="btn-open-shop" type="button" class="gold-btn">
+                TIENDA / CAJAS
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tienda de Cajas estilo Counter-Strike + Inventario de 50 Skins -->
+        <section id="screen-shop" class="overlay-screen hidden">
+          <div class="terminal-card shop-card">
+            <div class="menu-topbar">
+              <div class="badge gold">TIENDA DE CAJAS &amp; SKINS DEL CIGARRO (50)</div>
+              <div class="profile-chips">
+                <span id="shop-coins" class="coin-chip">🪙 0</span>
+                <span id="shop-unlocked-count" class="skin-chip">1/50 Desbloqueadas</span>
+              </div>
+            </div>
+
+            <div id="cases-grid" class="cases-grid"></div>
+
+            <!-- Ruleta Counter-Strike -->
+            <div id="cs-roulette-box" class="cs-roulette-box hidden">
+              <div class="cs-marker"></div>
+              <div id="cs-reel-track" class="cs-reel-track"></div>
+            </div>
+
+            <div id="case-reveal-banner" class="case-reveal-banner hidden">
+              <div id="reveal-rarity" class="reveal-rarity"></div>
+              <div id="reveal-name" class="reveal-name"></div>
+              <div id="reveal-desc" class="reveal-desc"></div>
+              <button id="btn-equip-revealed" type="button" class="primary-btn">EQUIPAR AHORA</button>
+            </div>
+
+            <div class="inventory-header">
+              <span class="selector-label">INVENTARIO DE SKINS:</span>
+              <div id="rarity-filters" class="pose-pills"></div>
+            </div>
+            <div id="skins-grid" class="skins-grid"></div>
+
+            <div class="cta-row">
+              <button id="btn-shop-back" type="button" class="secondary-btn">VOLVER AL MENÚ</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Visor 2D Claro de Personajes (Sin 3D) -->
+        <section id="screen-viewer" class="overlay-screen viewer-screen hidden">
+          <div class="viewer-panel viewer-card-2d">
+            <div class="menu-topbar">
+              <div class="badge">ARCHIVO DE SUJETOS // VISTA 2D CLARA</div>
+              <button id="btn-viewer-back" type="button" class="secondary-btn">VOLVER AL MENÚ</button>
+            </div>
+            <div id="viewer-tabs" class="viewer-tabs"></div>
+            <div class="viewer-2d-body">
+              <div class="viewer-portrait-frame">
+                <canvas id="viewer-portrait-canvas" width="440" height="440"></canvas>
+              </div>
+              <div class="viewer-info">
+                <div id="viewer-code" class="viewer-code"></div>
+                <h2 id="viewer-name"></h2>
+                <div id="viewer-role" class="viewer-role"></div>
+                <div id="viewer-activation" class="viewer-activation"></div>
+                <div id="viewer-eye-badge" class="viewer-eye-badge"></div>
+                <div id="viewer-traits" class="viewer-traits"></div>
+                <p id="viewer-desc" class="viewer-desc"></p>
+                <div class="viewer-defense-box">
+                  <strong>DEFENSA:</strong>
+                  <span id="viewer-defense"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pantalla de Pausa -->
+        <section id="screen-pause" class="overlay-screen hidden">
+          <div class="terminal-card compact">
+            <div class="badge">FIVE NIGHTS AT SOCIOPATHS</div>
+            <h2>TURNO EN PAUSA</h2>
+            <p class="subtitle">Monitor 3D y sensores congelados. Progreso autoguardado al instante.</p>
+            <div class="cta-row">
+              <button id="btn-resume" type="button" class="primary-btn">CONTINUAR [P]</button>
+              <button id="btn-pause-restart" type="button" class="secondary-btn">REINICIAR NOCHE</button>
+              <button id="btn-pause-newgame" type="button" class="accent-btn">NUEVA PARTIDA</button>
+              <button id="btn-pause-quit" type="button" class="gold-btn">GUARDAR Y MENÚ</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pantalla de Victoria 6 AM (Multi-Final + 10 Monedas) -->
+        <section id="screen-victory" class="overlay-screen hidden">
+          <div class="terminal-card victory-card">
+            <div id="victory-ending-badge" class="badge success">6:00 AM</div>
+            <h2 class="six-am">6:00 AM</h2>
+            <div id="victory-ending-title" class="ending-title"></div>
+            <p id="victory-ending-epilogue" class="subtitle"></p>
+            <div id="victory-reward-banner" class="reward-banner">+10 MONEDAS DE ORO</div>
+            <div id="victory-stats" class="stats-box"></div>
+            <div class="cta-row">
+              <button id="btn-victory-replay" type="button" class="primary-btn">SIGUIENTE / REPETIR</button>
+              <button id="btn-victory-title" type="button" class="secondary-btn">MENÚ PRINCIPAL</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pantalla de Game Over (Final Malo) -->
+        <section id="screen-gameover" class="overlay-screen hidden">
+          <div class="terminal-card gameover-card">
+            <div id="gameover-ending-badge" class="badge danger">FINAL MALO // CAÍDA EN EL TURNO</div>
+            <h2>GAME OVER</h2>
+            <div id="gameover-culprit" class="culprit-line"></div>
+            <div id="gameover-dossier" class="dossier-line"></div>
+            <div id="gameover-hour" class="hour-line"></div>
+            <p id="gameover-reason" class="reason-line"></p>
+            <div class="tip-box">
+              <strong>CONSEJO:</strong>
+              <span id="gameover-tip"></span>
+            </div>
+            <div class="cta-row">
+              <button id="btn-retry" type="button" class="primary-btn">REINTENTAR NOCHE</button>
+              <button id="btn-gameover-title" type="button" class="secondary-btn">MENÚ PRINCIPAL</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Aviso para poner la pantalla en horizontal (móvil o ventanas estrechas) -->
+    <div id="orientation-prompt" class="orientation-prompt hidden" role="dialog" aria-modal="true" aria-labelledby="orientation-title">
+      <div class="orientation-card">
+        <div class="orientation-icon" aria-hidden="true">📱↻</div>
+        <div class="badge">RECOMENDACIÓN DE PANTALLA</div>
+        <h2 id="orientation-title">GIRA TU PANTALLA EN HORIZONTAL</h2>
+        <p class="subtitle">
+          Para ver bien la oficina 3D, las ventilaciones y la Caja de Música de CAM 04, pon tu dispositivo o ventana en modo horizontal.
+        </p>
+        <div class="cta-row">
+          <button id="btn-orientation-continue" type="button" class="primary-btn">YA ESTÁ EN HORIZONTAL / CONTINUAR</button>
+          <button id="btn-orientation-dismiss" type="button" class="secondary-btn">CERRAR</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
